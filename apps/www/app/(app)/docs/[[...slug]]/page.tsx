@@ -16,14 +16,16 @@ import { DashboardTableOfContents } from "@/components/toc"
 import { badgeVariants } from "@/registry/new-york/ui/badge"
 import { ScrollArea } from "@/registry/new-york/ui/scroll-area"
 
+interface DocPageParams {
+  slug: string[]
+}
+
 interface DocPageProps {
-  params: {
-    slug: string[]
-  }
+  params: Promise<DocPageParams>
 }
 
 async function getDocFromParams({ params }: DocPageProps) {
-  const slug = params.slug?.join("/") || ""
+  const slug = (await params).slug?.join("/") || ""
   const doc = allDocs.find((doc) => doc.slugAsParams === slug)
 
   if (!doc) {
@@ -69,9 +71,7 @@ export async function generateMetadata({
   }
 }
 
-export async function generateStaticParams(): Promise<
-  DocPageProps["params"][]
-> {
+export async function generateStaticParams(): Promise<DocPageParams[]> {
   return allDocs.map((doc) => ({
     slug: doc.slugAsParams.split("/"),
   }))
