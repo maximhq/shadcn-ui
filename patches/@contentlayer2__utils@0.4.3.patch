@@ -1,0 +1,38 @@
+diff --git a/dist/tracing-effect/index.js b/dist/tracing-effect/index.js
+index 58f7791160b043a5ca87789c52310a1a84d7356a..8739ce7550c58230b38101c1ec22d960f420b8bb 100644
+--- a/dist/tracing-effect/index.js
++++ b/dist/tracing-effect/index.js
+@@ -1,14 +1,14 @@
+ import * as T from '@effect-ts/core/Effect';
+ import * as OT from '@effect-ts/otel';
+ import * as OTNode from '@effect-ts/otel-sdk-trace-node';
+-import { Resource } from '@opentelemetry/resources';
++import { resourceFromAttributes } from '@opentelemetry/resources';
+ import { SemanticResourceAttributes } from '@opentelemetry/semantic-conventions';
+ import { LiveSimpleProcessor, makeOTLPTraceExporterConfigLayer } from './otel-exporter-trace-otlp-grpc.js';
+ //
+ // Jaeger Tracer (via Grpc Collector)
+ //
+ const makeNodeTracingProvider = (serviceName) => OTNode.NodeProvider({
+-    resource: new Resource({ [SemanticResourceAttributes.SERVICE_NAME]: serviceName }),
++    resource: resourceFromAttributes({ [SemanticResourceAttributes.SERVICE_NAME]: serviceName }),
+ });
+ const CollectorConfig = makeOTLPTraceExporterConfigLayer({});
+ const makeJaegerNodeTracingLayer = (serviceName) => CollectorConfig['>+>'](OT.LiveTracer['<<<'](makeNodeTracingProvider(serviceName)['>+>'](LiveSimpleProcessor)));
+diff --git a/dist/tracing-effect/otel-exporter-trace-otlp-grpc.js b/dist/tracing-effect/otel-exporter-trace-otlp-grpc.js
+index 56e4c2d6861972885ed82855cc0c2ef4ae8ccf14..fe651fa9bd20da859d2dd148d23b1dff9bbcb565 100644
+--- a/dist/tracing-effect/otel-exporter-trace-otlp-grpc.js
++++ b/dist/tracing-effect/otel-exporter-trace-otlp-grpc.js
+@@ -30,6 +30,12 @@ export const makeTracingSpanExporter = M.gen(function* (_) {
+         while (1) {
+             yield* _(T.sleep(0));
+             const promises = p['_sendingPromises'];
++            // OpenTelemetry JS 2.x dropped the private `_sendingPromises` field; flush through
++            // the public API instead.
++            if (promises === undefined) {
++                yield* _(T.result(T.promise(() => p.forceFlush())));
++                break;
++            }
+             if (promises.length > 0) {
+                 yield* _(T.result(T.promise(() => Promise.all(promises))));
+             }

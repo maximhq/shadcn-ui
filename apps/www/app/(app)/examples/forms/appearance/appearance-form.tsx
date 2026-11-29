@@ -21,11 +21,11 @@ import { toast } from "@/registry/new-york/ui/use-toast"
 
 const appearanceFormSchema = z.object({
   theme: z.enum(["light", "dark"], {
-    required_error: "Please select a theme.",
+    error: "Please select a theme.",
   }),
   font: z.enum(["inter", "manrope", "system"], {
-    invalid_type_error: "Select a font",
-    required_error: "Please select a font.",
+    error: (issue) =>
+      issue.input === undefined ? "Please select a font." : "Select a font",
   }),
 })
 
